@@ -1,1 +1,128 @@
 
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GLOBAL FIRE</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;font-family:Tahoma,Arial;
+ background:linear-gradient(135deg,#e5f5ff,#fff0f7,#f0eaff);
+ color:#514b70;
+}
+header{text-align:center;padding:20px;background:#ffffffdc}
+h1{margin:0;color:#8976cf}
+p{line-height:1.8}
+.container{max-width:1000px;margin:auto;padding:14px}
+.panel{
+ background:white;border-radius:20px;padding:16px;
+ margin-bottom:15px;box-shadow:0 5px 20px #aa99cc22;
+}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#f0eaff;padding:12px 4px;border-radius:14px;text-align:center}
+.stat strong{display:block;font-size:20px;margin-top:8px;color:#8c78ce}
+#map{height:55vh;min-height:350px;width:100%;border-radius:16px;background:#dff2ff}
+button{
+ border:0;border-radius:13px;padding:13px 18px;
+ background:linear-gradient(120deg,#a5dfff,#e7b5ef);
+ color:#51446e;font-weight:bold;font-size:15px;
+}
+.note{font-size:12px;color:#77718f}
+</style>
+</head>
+<body>
+<header>
+<h1>🌍 GLOBAL FIRE</h1>
+<p>دنیای کشورها، اتحادها و فتوحات</p>
+</header>
+<div class="container">
+<div class="panel">
+<div class="stats">
+<div class="stat">💰 طلا<strong>۱۰۰۰</strong></div>
+<div class="stat">🛢️ نفت<strong>۵۰۰</strong></div>
+<div class="stat">⚔️ ارتش<strong id="army">۱۰۰</strong></div>
+</div>
+</div>
+<div class="panel">
+<h3>🗺️ نقشه واقعی جهان</h3>
+<p class="note">برای انتخاب کشور روی آن ضربه بزن.</p>
+<div id="map"></div>
+<p id="status" class="note">در حال بارگذاری نقشه...</p>
+</div>
+<div class="panel">
+<h3>🏰 کشور من</h3>
+<strong id="country">هنوز کشوری انتخاب نشده</strong>
+<p id="info" class="note">یک کشور را روی نقشه انتخاب کن.</p>
+<button onclick="recruit()">⚔️ استخدام ۱۰ سرباز</button>
+</div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map=L.map('map').setView([25,10],2);
+
+L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',{
+ maxZoom:18,
+ attribution:'© OpenStreetMap © CARTO'
+}).addTo(map);
+
+let chosen=null;
+let army=100;
+let countryLayer=null;
+
+fetch('https://raw.githubusercontent.com/datasets/geo-countries/master/data/countries.geojson')
+.then(r=>{
+ if(!r.ok) throw Error('map');
+ return r.json();
+})
+.then(data=>{
+ countryLayer=L.geoJSON(data,{
+  style:{
+   color:'#ffffff',
+   weight:1,
+   fillColor:'#bca7ff',
+   fillOpacity:0.7
+  },
+  onEachFeature:(feature,layer)=>{
+   const name=feature.properties.ADMIN ||
+    feature.properties.name || 'کشور';
+
+   layer.on('click',()=>{
+    chosen=name;
+    countryLayer.resetStyle();
+    layer.setStyle({
+     fillColor:'#ffadd2',
+     fillOpacity:0.95,
+     weight:2
+    });
+    document.getElementById('country').textContent='🌸 '+name;
+    document.getElementById('info').textContent='این کشور انتخاب شد!';
+   });
+   layer.bindTooltip(name);
+  }
+ }).addTo(map);
+ document.getElementById('status').textContent='🌍 نقشه با موفقیت بارگذاری شد!';
+ map.fitBounds(countryLayer.getBounds());
+})
+.catch(()=>{
+ document.getElementById('status').textContent=
+ 'بارگذاری نقشه ناموفق بود. اینترنت یا دسترسی به منبع نقشه را بررسی کن.';
+});
+
+function recruit(){
+ if(!chosen){
+  alert('اول یک کشور انتخاب کن!');
+  return;
+ }
+ army+=10;
+ document.getElementById('army').textContent=army;
+ document.getElementById('info').textContent=
+ '۱۰ سرباز آزمایشی به ارتش '+chosen+' اضافه شد.';
+}
+</script>
+</body>
+</html>
